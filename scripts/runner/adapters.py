@@ -53,6 +53,13 @@ class Mailer:
                 raise Transient(type(e).__name__) from None
         return self.smtp
 
+    def _raise_rejection(self, code):
+        if code == 421:
+            # The server closed the channel. Leave the row queued for the next tick.
+            self.smtp = None
+            raise Transient("SMTP 421") from None
+        raise Rejected(code) from None
+
     def send(self, row, to, bcc):
         """Send one email; returns its Message-ID. Raises AuthFailed / Rejected / Transient."""
         subject, body = send.render(row)
@@ -69,9 +76,9 @@ class Mailer:
                 raise AuthFailed(f"SMTP {e.smtp_code}") from None
             except smtplib.SMTPRecipientsRefused as e:
                 codes = [c for c, _ in e.recipients.values()]
-                raise Rejected(codes[0] if codes else 550) from None
+                self._raise_rejection(codes[0] if codes else 550)
             except smtplib.SMTPResponseException as e:   # sender refused, data error, ...
-                raise Rejected(e.smtp_code) from None
+                self._raise_rejection(e.smtp_code)
             except (OSError, smtplib.SMTPException) as e:
                 self.smtp = None
                 raise Transient(type(e).__name__) from None
