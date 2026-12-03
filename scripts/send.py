@@ -58,7 +58,7 @@ PROJECTS = {
     "A": "I have reviewed 20+ peer-reviewed papers on greenwashing in sustainable finance, researched UPI's business model and India's CBDC (top 10 of 300+ teams), and built a CAPM-WACC DCF valuation in an equity research report that reached the final top 10 of the Finance Club's competition at IIT Bombay.",
     "B": "I have researched UPI's business model and the rise of India's CBDC (top 10 of 300+ teams), reviewed 20+ peer-reviewed papers on greenwashing in sustainable finance, and traced a company's fall in ROCE through a DuPont analysis in an equity research report.",
     "C": "I have developed a data-driven framework to estimate venue investment returns (IRR) for a strategic consulting project with PlayAll Sports, researched UPI intermediaries' revenue models (top 10 of 300+ teams), and written an equity research report that reached the final top 10 at IIT Bombay.",
-    "D": "I have worked on financial and quantitative modelling projects, including portfolio allocation using regime-switching models, DCF valuation, and a venue investment IRR framework.",
+    "D": "I have worked on financial and quantitative modelling projects, including a machine learning model that classifies countries into Human Development Index tiers, a DCF valuation, and a venue investment IRR framework.",
     "E": "I have designed a data schema covering pricing, demographics, competition and utilisation for a venue investment project with PlayAll Sports, researched UPI's business model (top 10 of 300+ teams), and written an equity research report on SPR Auto Technologies that reached the final top 10 at IIT Bombay.",
 }
 

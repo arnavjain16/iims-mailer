@@ -203,3 +203,6 @@ These are reference only. Which items appear in the email is still to be decided
 - 2026-11-24 evening: user asked to ensure emails go out tomorrow too ('do what you think is most efficient'). Batch 2 (90: A16 B16 C15 K17 L18 Mumbai 8) added as approved with send_at 2026-11-25 08:30 (scripts/make_batch2.py). Only 8 IIM Mumbai professors left with a filled 'Area of Research'; others skipped rather than use teaching interests. Professors with unclear greetings skipped.
 - 2026-11-25 13:5x: user asked to email 10 more IIM Lucknow + 10 IIM Kozhikode 'in 14 mins'. Batch 3 (scripts/make_batch3.py) send_at 2026-11-25 14:01.
 - 2026-11-27 10:3x: user asked to mail more IIM Lucknow + Kozhikode profs in 15 min. Batch 4 (scripts/make_batch4.py): 10 K + 10 L, send_at 2026-11-27 10:48.
+
+## 2026-12-04: new resume in the mailer
+- User approved ("Yes, update both"): resume.pdf replaced with the new one (HDI classification project replaces Summer of Quant; Dalberg line removed), and project paragraph D in scripts/send.py no longer mentions regime-switching models; it mentions the HDI classification model instead.
