@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE.parent))            # scripts/ -> import send
 sys.path.insert(0, str(HERE.parent.parent))     # repo root -> import scripts.runner.*
 
 import send  # noqa: E402
+from scripts.runner import scheduled_reply as SR  # noqa: E402
 from scripts.runner import state as S  # noqa: E402
 
 ROOT = HERE.parent.parent
@@ -89,6 +90,15 @@ class Runner:
         # ---- replies
         if not c.dry_run_to:
             changed |= self._replies(rows, st)
+
+        # ---- one timed reply (skipped if the user already answered by hand)
+        job_loader = getattr(d, "reply_job", None)
+        if job_loader and not c.dry_run_to and not st.get("halted") and d.store.sending_enabled():
+            try:
+                changed |= SR.step(job_loader(), st, rows, now, d.mailbox, d.transport, d.issues,
+                                   c.sender_email, log)
+            except Exception as e:                       # must never disturb the main queue
+                log(f"timed reply error: {type(e).__name__}")
 
         # ---- save + push
         d.store.save_rows(rows)
@@ -309,6 +319,16 @@ def main():
     d.clock, d.store, d.errors = Clock(), Store(), A
     d.mailer = A.Mailer(user, token)
     d.replies = A.Replies(user, token, sender_email)
+    d.reply_job = lambda: SR.load_job(ROOT / "data" / "scheduled_reply.json")
+    d.mailbox = SR.Mailbox(user, token, sender_email)
+
+    def transport(msg):
+        smtp = send.connect(user, token)                 # fresh connection for the one-off
+        try:
+            smtp.send_message(msg)
+        finally:
+            smtp.quit()
+    d.transport = transport
     d.git = A.Git(["data/batch.csv", "data/runner_state.json"])
     try:
         d.issues = A.Issues(repo)

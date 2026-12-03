@@ -152,7 +152,7 @@ def render(row):
     return subject, body
 
 
-def build(to, subject, body, bcc=None, reply_to_id="", resume=None):
+def build(to, subject, body, bcc=None, reply_to_id="", resume=None, attach=True):
     m = EmailMessage()
     m["From"] = f"{FROM_NAME} <{FROM_ADDR}>"
     m["To"] = to
@@ -165,8 +165,9 @@ def build(to, subject, body, bcc=None, reply_to_id="", resume=None):
         m["In-Reply-To"] = reply_to_id
         m["References"] = reply_to_id
     m.set_content(body)
-    m.add_attachment((resume or RESUME).read_bytes(), maintype="application", subtype="pdf",
-                     filename="Arnav_Jain_Resume_IITB.pdf")
+    if attach:
+        m.add_attachment((resume or RESUME).read_bytes(), maintype="application", subtype="pdf",
+                         filename="Arnav_Jain_Resume_IITB.pdf")
     return m
 
 
