@@ -17,7 +17,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 MIN_GAP_SECONDS = 60
 STAMP = "%Y-%m-%d %H:%M:%S"
 # fields the RUNNER owns once it has acted on a row (sent / replied / failed)
-RUNNER_FIELDS = ["sent_at", "message_id", "replied_at", "reply_from", "reply_note", "fail_reason"]
+RUNNER_FIELDS = ["sent_at", "message_id", "replied_at", "reply_from", "reply_note", "fail_reason",
+                 "followup_sent_at", "followup_message_id"]
 # when the laptop and the runner disagree about status, the "later" stage wins
 STATUS_RANK = {"": 0, "draft": 1, "skip": 2, "approved": 2, "failed": 3, "sent": 4, "replied": 5}
 
@@ -57,6 +58,31 @@ def save_rows(path, rows, fields):
     tmp.replace(path)
 
 
+def apply_followup_plan(rows, path):
+    """
+    data/followup_plan.csv (email, followup_send_at, reopen_reply_at) -> the rows' followup_send_at.
+    reopen_reply_at: the replied_at stamp of an out-of-office note. Only that exact "reply" is set aside
+    (status back to "sent"); any later real reply has a new stamp and stops the follow-up.
+    Kept in its own file so a runner still running older code cannot erase the schedule when it saves
+    batch.csv. Never re-arms a follow-up that was sent or rejected.
+    """
+    path = Path(path)
+    if not path.exists():
+        return rows
+    plan = {p["email"].strip().lower(): p for p in load_rows(path)}
+    for r in rows:
+        p = plan.get((r.get("email") or "").strip().lower())
+        done = (r.get("followup_sent_at") or "").strip() or (r.get("fail_reason") or "").startswith("follow-up")
+        if not p or done:
+            continue
+        auto = (p.get("reopen_reply_at") or "").strip()
+        if auto and r.get("status") == "replied" and (r.get("replied_at") or "").strip() == auto:
+            r["status"] = "sent"
+        if not (r.get("followup_send_at") or "").strip():
+            r["followup_send_at"] = p["followup_send_at"].strip()
+    return rows
+
+
 # ---------------------------------------------------------------- runner state file
 def default_state():
     return {"last_loop_at": "", "last_sent_at": "", "halted": "", "gap_reported_for": "",
@@ -79,16 +105,25 @@ def save_state(path, st):
 
 
 # ---------------------------------------------------------------- send-time rules
+def pending_time(row):
+    """When this row is next scheduled to go out: first e-mail, or its single follow-up. None if neither."""
+    status = (row.get("status") or "").strip()
+    if status == "approved":
+        return parse_ist(row.get("send_at"))
+    if status == "sent" and not (row.get("followup_sent_at") or "").strip():
+        return parse_ist(row.get("followup_send_at"))
+    return None
+
+
 def is_due(row, now):
-    if row.get("status", "").strip() != "approved":
-        return False
-    at = parse_ist(row.get("send_at"))
+    at = pending_time(row)
     return at is not None and at <= now
 
 
 def last_send_time(rows, st):
     """Latest moment ANY email went out (rows' sent_at or the runner's own record)."""
-    times = [parse_ist(r.get("sent_at")) for r in rows] + [parse_ist(st.get("last_sent_at"))]
+    times = [parse_ist(r.get(f)) for r in rows for f in ("sent_at", "followup_sent_at")]
+    times.append(parse_ist(st.get("last_sent_at")))
     times = [t for t in times if t]
     return max(times) if times else None
 
@@ -99,7 +134,7 @@ def gap_ok(last_sent, now, gap=MIN_GAP_SECONDS):
 
 def next_due(rows, now):
     """The single due row to send now: earliest send_at first, then file order."""
-    due = [(parse_ist(r["send_at"]), i, r) for i, r in enumerate(rows) if is_due(r, now)]
+    due = [(pending_time(r), i, r) for i, r in enumerate(rows) if is_due(r, now)]
     return min(due)[2] if due else None
 
 

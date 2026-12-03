@@ -206,3 +206,8 @@ These are reference only. Which items appear in the email is still to be decided
 
 ## 2026-12-04: new resume in the mailer
 - User approved ("Yes, update both"): resume.pdf replaced with the new one (HDI classification project replaces Summer of Quant; Dalberg line removed), and project paragraph D in scripts/send.py no longer mentions regime-switching models; it mentions the HDI classification model instead.
+
+## 2026-12-04: follow-ups and remaining IIM professors (IIM Mumbai excluded this week)
+- User: send to professors not yet reached and follow up everywhere except IIM Mumbai. Today: 9 new at 10:00, 72 follow-ups (first sent 24 Nov) from 10:15. Mon 7 Dec 08:30: follow-ups for 25-30 Nov and one professor back from leave. Wed 9 Dec: two more back from leave.
+- Follow-ups reply in the same thread, quote the original e-mail, attach the resume that was originally sent (resume_original.pdf) and do not mention an update.
+- Schedule lives in data/followup_plan.csv. Professors who declined are already marked replied, so get no follow-up.

@@ -34,6 +34,7 @@ ROOT = HERE.parent.parent
 BATCH = ROOT / "data" / "batch.csv"
 STATE = ROOT / "data" / "runner_state.json"
 CONTROL = ROOT / "data" / "control.json"
+PLAN = ROOT / "data" / "followup_plan.csv"
 LOOP_SECONDS = 60
 RUN_SECONDS = 5 * 3600 + 40 * 60
 CHAIN_MARGIN = 3 * 60          # start the successor this long before the end
@@ -108,6 +109,7 @@ class Runner:
         last = S.last_send_time(rows, st)
         if not S.gap_ok(last, now):
             return False                                   # HARD RULE: wait for the 60 s gap
+        followup = send.is_followup(row)
         try:
             mid = d.mailer.send(row, to=row["email"], bcc=c.sender_email)
         except d.errors.AuthFailed as e:
@@ -119,7 +121,10 @@ class Runner:
             log(f"login failed: {e}")
             return True
         except d.errors.Rejected as e:
-            row["status"], row["fail_reason"] = "failed", f"SMTP {e.code}"
+            if followup:                                   # the first e-mail did go out: keep it "sent"
+                row["followup_send_at"], row["fail_reason"] = "", f"follow-up SMTP {e.code}"
+            else:
+                row["status"], row["fail_reason"] = "failed", f"SMTP {e.code}"
             st["halted"] = f"SMTP {e.code} on {row['email']} {S.stamp(now)}"
             d.issues.create(f"Sending stopped: SMTP {e.code} for {row['name']}",
                             f"The server rejected the email to {row['email']} with code {e.code}. "
@@ -137,9 +142,12 @@ class Runner:
             return False
         self.transient = 0
         sent_at = S.stamp(d.clock.now())
-        row.update(status="sent", sent_at=sent_at, message_id=mid)
+        if followup:
+            row.update(followup_sent_at=sent_at, followup_message_id=mid)
+        else:
+            row.update(status="sent", sent_at=sent_at, message_id=mid)
         st["last_sent_at"] = st["last_real_send_at"] = sent_at
-        log(f"sent {row['name']} ({row['institute']})")
+        log(f"sent {'follow-up ' if followup else ''}{row['name']} ({row['institute']})")
         return True
 
     def _dry_send(self, rows, st, now):
@@ -196,7 +204,7 @@ class Runner:
     # -------------------------------------------------- whole run
     def keep_alive(self):
         rows, st = self.d.store.load_rows(), self.d.store.load_state()
-        if any(r.get("status") == "approved" for r in rows):
+        if any(r.get("status") == "approved" or S.pending_time(r) for r in rows):
             return True
         last = S.parse_ist(st.get("last_real_send_at"))
         return bool(last and self.d.clock.now() - last < KEEP_ALIVE)
@@ -246,7 +254,7 @@ class Clock:
 
 class Store:
     def load_rows(self):
-        return S.load_rows(BATCH)
+        return S.apply_followup_plan(S.load_rows(BATCH), PLAN)
 
     def save_rows(self, rows):
         S.save_rows(BATCH, rows, send.FIELDS)

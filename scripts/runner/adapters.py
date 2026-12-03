@@ -62,8 +62,13 @@ class Mailer:
 
     def send(self, row, to, bcc):
         """Send one email; returns its Message-ID. Raises AuthFailed / Rejected / Transient."""
-        subject, body = send.render(row)
-        msg = send.build(to, subject, body, bcc=bcc)
+        if send.is_followup(row):
+            subject, body = send.render_followup(row)
+            msg = send.build(to, subject, body, bcc=bcc, reply_to_id=row["message_id"].strip(),
+                             resume=send.resume_for(row))
+        else:
+            subject, body = send.render(row)
+            msg = send.build(to, subject, body, bcc=bcc)
         for attempt in (1, 2):                       # one reconnect if the server dropped us
             try:
                 self._conn().send_message(msg)
@@ -150,6 +155,8 @@ class Replies:
         if not sent:
             return st.get("uidvalidity", ""), []
         by_mid = {r["message_id"].strip(): r for r in sent}
+        by_mid.update({r["followup_message_id"].strip(): r for r in sent
+                       if (r.get("followup_message_id") or "").strip()})
         by_addr = {r["email"].strip().lower(): r for r in sent}
         try:
             m = self._conn()

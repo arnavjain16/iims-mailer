@@ -35,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BATCH = ROOT / "data" / "batch.csv"
 RESUME = ROOT / "resume.pdf"
+ORIGINAL_RESUME = ROOT / "resume_original.pdf"       # the one attached to e-mails sent before the change
 SMTP_HOST, SMTP_PORT = "smtp-auth.iitb.ac.in", 587
 FROM_NAME = "Arnav Jain"
 FROM_ADDR = os.environ.get("SENDER_EMAIL", "").strip() or "25b2704@iitb.ac.in"
@@ -42,7 +43,9 @@ IST = timezone(timedelta(hours=5, minutes=30))
 FIELDS = ["name", "surname", "institute", "email", "field", "subject_topic", "opening_line",
           "quant_line", "profile_url", "status", "sent_at", "message_id",
           # used by the GitHub runner (scripts/runner/tick.py)
-          "send_at", "replied_at", "reply_from", "reply_note", "fail_reason"]
+          "send_at", "replied_at", "reply_from", "reply_note", "fail_reason",
+          # one follow-up per professor, only while status is still "sent" (no reply seen)
+          "followup_send_at", "followup_sent_at", "followup_message_id"]
 
 
 def credentials():
@@ -83,6 +86,59 @@ Indian Institute of Technology Bombay
 """
 
 
+FOLLOWUP = """Dear Professor {surname},
+
+I wrote to you recently about contributing to your research, and I wanted to follow up in case my email got buried. I remain very interested and would be glad to help in any role you find useful.
+
+My resume is attached for your reference. Thank you for your time and consideration.
+
+Sincerely,
+Arnav Jain
+
+--
+Arnav Jain
+B.S., Centre for Multidisciplinary Education
+Indian Institute of Technology Bombay
+25b2704@iitb.ac.in
+"""
+
+
+def is_followup(row):
+    """An already-sent row is only ever mailed again as its one follow-up."""
+    return row.get("status") == "sent"
+
+
+# Paragraph D as it read in every e-mail sent before it was changed (used only to quote the original).
+PARAGRAPH_D_CHANGED = "2026-12-04 01:38"
+OLD_PARAGRAPH_D = "I have worked on financial and quantitative modelling projects, including portfolio allocation using regime-switching models, DCF valuation, and a venue investment IRR framework."
+
+
+def quoted_original(row):
+    """The first e-mail as it was sent, quoted the way mail programs do under a reply."""
+    sent = datetime.strptime(row["sent_at"].strip()[:16], "%Y-%m-%d %H:%M")
+    _, body = render(row)
+    if row["field"] == "D" and row["sent_at"] < PARAGRAPH_D_CHANGED:
+        body = body.replace(PROJECTS["D"], OLD_PARAGRAPH_D)
+    quoted = "\n".join(("> " + line).rstrip() for line in body.rstrip().split("\n"))
+    when = sent.strftime("%a, %d %b %Y at %H:%M")
+    return f"On {when} IST, {FROM_NAME} <{FROM_ADDR}> wrote:\n{quoted}\n"
+
+
+def resume_for(row):
+    """A follow-up carries the same resume the professor already received."""
+    if is_followup(row) and row.get("sent_at", "") < PARAGRAPH_D_CHANGED:
+        return ORIGINAL_RESUME
+    return RESUME
+
+
+def render_followup(row):
+    for k in ("surname", "subject_topic", "message_id", "sent_at"):
+        if not (row.get(k) or "").strip():
+            raise ValueError(f"{row['name']}: '{k}' is empty")
+    subject = f"Re: Interest in Research on {row['subject_topic'].strip()}"
+    return subject, FOLLOWUP.format(surname=row["surname"].strip()) + "\n" + quoted_original(row)
+
+
 def render(row):
     for k in ("surname", "opening_line", "subject_topic"):
         if not row.get(k, "").strip():
@@ -96,7 +152,7 @@ def render(row):
     return subject, body
 
 
-def build(to, subject, body, bcc=None):
+def build(to, subject, body, bcc=None, reply_to_id="", resume=None):
     m = EmailMessage()
     m["From"] = f"{FROM_NAME} <{FROM_ADDR}>"
     m["To"] = to
@@ -105,8 +161,11 @@ def build(to, subject, body, bcc=None):
     m["Message-ID"] = make_msgid(domain="iitb.ac.in")
     if bcc:
         m["Bcc"] = bcc
+    if reply_to_id:                                   # keeps a follow-up in the same thread
+        m["In-Reply-To"] = reply_to_id
+        m["References"] = reply_to_id
     m.set_content(body)
-    m.add_attachment(RESUME.read_bytes(), maintype="application", subtype="pdf",
+    m.add_attachment((resume or RESUME).read_bytes(), maintype="application", subtype="pdf",
                      filename="Arnav_Jain_Resume_IITB.pdf")
     return m
 

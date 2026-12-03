@@ -397,3 +397,74 @@ def test_replies_without_public_issues_still_marked():
     assert d.issues.made == []
     assert d.store.rows[0]["status"] == "replied" and 5 in d.store.st["seen_uids"]
     assert "@" not in d.store.rows[0]["reply_note"]
+
+
+# ------------------------------------------------------------------ follow-ups
+def sent_row(email, **kw):
+    kw.setdefault("sent_at", "2026-11-24 09:30:00")
+    kw.setdefault("message_id", "<first@test>")
+    kw.setdefault("followup_send_at", "2026-12-04 10:00")
+    return row(email, status="sent", send_at="2026-11-24 09:30", **kw)
+
+
+def test_followup_is_due_only_for_unanswered_sent_rows():
+    now = at("10:05", "2026-12-04")
+    assert S.is_due(sent_row("a@x"), now)
+    assert not S.is_due(sent_row("a@x", followup_send_at=""), now)
+    assert not S.is_due(sent_row("a@x", followup_sent_at="2026-12-04 10:01:00"), now)
+    replied = sent_row("a@x")
+    replied["status"] = "replied"
+    assert not S.is_due(replied, now)
+
+
+def test_followup_is_a_threaded_reply():
+    import send
+    r = sent_row("a@x")
+    subject, body = send.render_followup(r)
+    assert subject == "Re: Interest in Research on Topic"
+    msg = send.build("a@x", subject, body, reply_to_id=r["message_id"])
+    assert msg["In-Reply-To"] == msg["References"] == "<first@test>"
+
+
+def test_runner_sends_followup_once_and_keeps_first_send_record():
+    clock = FakeClock(at("10:05", "2026-12-04"))
+    store = FakeStore([sent_row("a@x")])
+    mailer = FakeMailer(clock)
+    deps = T.Deps()
+    deps.clock, deps.store, deps.mailer, deps.errors = clock, store, mailer, A
+    cfg = T.Cfg()
+    cfg.dry_run_to, cfg.sender_email = "", "me@x"
+    runner = T.Runner(deps, cfg)
+    for _ in range(3):
+        runner._real_send(store.rows, store.st, clock.now())
+        clock.sleep(61)
+    r = store.rows[0]
+    assert len(mailer.sent) == 1
+    assert r["status"] == "sent" and r["sent_at"] == "2026-11-24 09:30:00" and r["message_id"] == "<first@test>"
+    assert r["followup_sent_at"] and r["followup_message_id"] == "<1@test>"
+
+
+def test_followup_plan_arms_once_and_never_rearms(tmp_path):
+    plan = tmp_path / "plan.csv"
+    lines = ["email,followup_send_at"] + [f"{who}@x,2026-12-04 10:15" for who in "abc"]
+    plan.write_text("\n".join(lines), encoding="utf-8")
+    rows = [sent_row("a@x", followup_send_at=""),
+            sent_row("b@x", followup_send_at="", followup_sent_at="2026-12-04 10:20:00"),
+            sent_row("c@x", followup_send_at="", fail_reason="follow-up SMTP 550"),
+            sent_row("d@x", followup_send_at="")]
+    S.apply_followup_plan(rows, plan)
+    assert [r["followup_send_at"] for r in rows] == ["2026-12-04 10:15", "", "", ""]
+
+
+def test_out_of_office_is_set_aside_but_a_real_reply_still_stops_the_followup(tmp_path):
+    plan = tmp_path / "plan.csv"
+    head = "email,followup_send_at,reopen_reply_at"
+    lines = [head] + [f"{who}@x,2026-12-07 08:30,2026-12-02 09:24:02" for who in "ab"]
+    plan.write_text(chr(10).join(lines), encoding="utf-8")
+    auto = sent_row("a@x", followup_send_at="", replied_at="2026-12-02 09:24:02")
+    real = sent_row("b@x", followup_send_at="", replied_at="2026-12-05 11:00:00")
+    auto["status"] = real["status"] = "replied"
+    S.apply_followup_plan([auto, real], plan)
+    later = at("09:00", "2026-12-07")
+    assert auto["status"] == "sent" and S.is_due(auto, later)
+    assert real["status"] == "replied" and not S.is_due(real, later)
