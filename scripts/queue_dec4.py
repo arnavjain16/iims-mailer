@@ -17,7 +17,7 @@ import send  # noqa: E402
 
 DAY = "2026-12-04"
 NEW_AT = f"{DAY} 10:00"          # after today's 90 (08:30 -> about 10:00)
-FOLLOW_AT = f"{DAY} 10:15"
+FOLLOW_AT = f"{DAY} 07:00"
 LATER_AT = "2026-12-07 08:30"    # Monday: the rest of the follow-ups that are due
 # out-of-office notes (read by the user in webmail on 4 Dec): follow up only after they are back.
 # address -> (when to follow up, True if the runner had counted the automatic note as a reply)
