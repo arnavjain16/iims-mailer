@@ -45,7 +45,9 @@ FIELDS = ["name", "surname", "institute", "email", "field", "subject_topic", "op
           # used by the GitHub runner (scripts/runner/tick.py)
           "send_at", "replied_at", "reply_from", "reply_note", "fail_reason",
           # one follow-up per professor, only while status is still "sent" (no reply seen)
-          "followup_send_at", "followup_sent_at", "followup_message_id"]
+          "followup_send_at", "followup_sent_at", "followup_message_id",
+          # international e-mails: the whole reviewed text is stored per row (empty for IIM rows)
+          "custom_subject", "custom_body"]
 
 
 def credentials():
@@ -117,7 +119,7 @@ def quoted_original(row):
     """The first e-mail as it was sent, quoted the way mail programs do under a reply."""
     sent = datetime.strptime(row["sent_at"].strip()[:16], "%Y-%m-%d %H:%M")
     _, body = render(row)
-    if row["field"] == "D" and row["sent_at"] < PARAGRAPH_D_CHANGED:
+    if row.get("field") == "D" and row["sent_at"] < PARAGRAPH_D_CHANGED:
         body = body.replace(PROJECTS["D"], OLD_PARAGRAPH_D)
     quoted = "\n".join(("> " + line).rstrip() for line in body.rstrip().split("\n"))
     when = sent.strftime("%a, %d %b %Y at %H:%M")
@@ -131,7 +133,16 @@ def resume_for(row):
     return RESUME
 
 
+def is_custom(row):
+    return bool((row.get("custom_body") or "").strip())
+
+
 def render_followup(row):
+    if is_custom(row):
+        if not (row.get("surname") or "").strip() or not (row.get("message_id") or "").strip():
+            raise ValueError(f"{row['name']}: surname or message_id is empty")
+        return ("Re: " + row["custom_subject"].strip(),
+                FOLLOWUP.format(surname=row["surname"].strip()) + "\n" + quoted_original(row))
     for k in ("surname", "subject_topic", "message_id", "sent_at"):
         if not (row.get(k) or "").strip():
             raise ValueError(f"{row['name']}: '{k}' is empty")
@@ -140,6 +151,11 @@ def render_followup(row):
 
 
 def render(row):
+    if is_custom(row):
+        subject = (row.get("custom_subject") or "").strip()
+        if not subject:
+            raise ValueError(f"{row['name']}: 'custom_subject' is empty")
+        return subject, row["custom_body"].replace("\r\n", "\n").strip() + "\n"
     for k in ("surname", "opening_line", "subject_topic"):
         if not row.get(k, "").strip():
             raise ValueError(f"{row['name']}: '{k}' is empty")
