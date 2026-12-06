@@ -205,7 +205,14 @@ class Runner:
                 if not d.issues.create(f"Reply: {r['name']} ({r['institute']})", body, "reply"):
                     continue                              # not seen until its Issue exists
             seen.add(m["uid"])
-            r.update(status="replied", replied_at=S.stamp(d.clock.now()), reply_from=m["from"],
+            at = S.stamp(d.clock.now())
+            again = r.get("status") == "replied"          # a later e-mail from someone who already replied
+            # every e-mail from a professor is kept here (replied_at only holds the newest one);
+            # only fields batch.csv already shows publicly, never the subject or text
+            st.setdefault("reply_log", []).append({"at": at, "email": r["email"], "name": r["name"],
+                                                   "institute": r["institute"], "again": again})
+            log(f"{'another e-mail' if again else 'reply'} from {r['name']} ({r['institute']})")
+            r.update(status="replied", replied_at=at, reply_from=m["from"],
                      reply_note="reply received (see inbox)")
             changed = True
         st["seen_uids"] = sorted(seen)

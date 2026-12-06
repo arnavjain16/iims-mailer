@@ -389,6 +389,18 @@ def test_reply_issue_body_is_redacted():
     assert bodies and "9619657377" not in bodies[0] and "[number hidden]" in bodies[0]
 
 
+def test_every_email_from_a_professor_is_logged():
+    rows = [row("a@x", status="replied", sent_at="2026-11-24 09:30:00", message_id="<m1>",
+                replied_at="2026-11-25 10:00:00")]
+    r, d = make(rows, at("12:00"), replies=FakeReplies([{"uid": 9, "email": "a@x"}]))
+    r.c.reply_issues = False
+    r.iteration()
+    log = d.store.st["reply_log"]
+    assert len(log) == 1 and log[0]["email"] == "a@x" and log[0]["again"] is True
+    assert d.store.rows[0]["replied_at"] != "2026-11-25 10:00:00"      # newest e-mail time
+    assert set(log[0]) == {"at", "email", "name", "institute", "again"}  # nothing private
+
+
 def test_replies_without_public_issues_still_marked():
     rows = [row("a@x", status="sent", sent_at="2026-11-24 09:30:00", message_id="<m1>")]
     r, d = make(rows, at("12:00"), replies=FakeReplies([{"uid": 5, "email": "a@x"}]))
