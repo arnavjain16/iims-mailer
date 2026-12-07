@@ -1,9 +1,9 @@
 {
  "gap_reported_for": "",
  "halted": "",
- "last_loop_at": "2026-12-07 10:17:46",
- "last_real_send_at": "2026-12-07 10:17:48",
- "last_sent_at": "2026-12-07 10:17:48",
+ "last_loop_at": "2026-12-07 10:18:51",
+ "last_real_send_at": "2026-12-07 10:18:53",
+ "last_sent_at": "2026-12-07 10:18:53",
  "reply_log": [
   {
    "again": false,
@@ -11,6 +11,13 @@
    "email": "tarun.jain@iimb.ac.in",
    "institute": "IIM B",
    "name": "Tarun Jain"
+  },
+  {
+   "again": false,
+   "at": "2026-12-07 10:18:55",
+   "email": "shalabh.singh@iiml.ac.in",
+   "institute": "IIM L",
+   "name": "Shalabh Singh"
   }
  ],
  "scheduled_replies": {
@@ -943,7 +950,9 @@
   7645,
   7646,
   7647,
-  7648
+  7648,
+  7649,
+  7650
  ],
  "uidvalidity": "1752848754"
 }
