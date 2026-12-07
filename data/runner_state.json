@@ -1,7 +1,7 @@
 {
  "gap_reported_for": "",
  "halted": "",
- "last_loop_at": "2026-12-07 20:54:28",
+ "last_loop_at": "2026-12-07 20:55:31",
  "last_real_send_at": "2026-12-07 10:22:07",
  "last_sent_at": "2026-12-07 10:22:07",
  "reply_log": [
@@ -25,6 +25,13 @@
    "email": "himanshu.rathore@iiml.ac.in",
    "institute": "IIM L",
    "name": "Himanshu Rathore"
+  },
+  {
+   "again": false,
+   "at": "2026-12-07 20:55:32",
+   "email": "akagarwal@iima.ac.in",
+   "institute": "IIM A",
+   "name": "Anurag K. Agarwal"
   }
  ],
  "scheduled_replies": {
@@ -972,7 +979,8 @@
   7660,
   7661,
   7662,
-  7663
+  7663,
+  7664
  ],
  "uidvalidity": "1752848754"
 }
