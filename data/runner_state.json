@@ -1,7 +1,7 @@
 {
  "gap_reported_for": "",
  "halted": "",
- "last_loop_at": "2026-12-08 11:40:22",
+ "last_loop_at": "2026-12-08 11:41:25",
  "last_real_send_at": "2026-12-07 10:22:07",
  "last_sent_at": "2026-12-07 10:22:07",
  "reply_log": [
@@ -32,6 +32,13 @@
    "email": "akagarwal@iima.ac.in",
    "institute": "IIM A",
    "name": "Anurag K. Agarwal"
+  },
+  {
+   "again": true,
+   "at": "2026-12-08 11:41:27",
+   "email": "rima.mondal@iimcal.ac.in",
+   "institute": "IIM C",
+   "name": "Rima Mondal"
   }
  ],
  "scheduled_replies": {
@@ -984,7 +991,8 @@
   7665,
   7666,
   7667,
-  7668
+  7668,
+  7669
  ],
  "uidvalidity": "1752848754"
 }
