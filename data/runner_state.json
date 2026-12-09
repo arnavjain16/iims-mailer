@@ -1,7 +1,7 @@
 {
  "gap_reported_for": "",
  "halted": "",
- "last_loop_at": "2026-12-09 09:41:49",
+ "last_loop_at": "2026-12-09 09:42:51",
  "last_real_send_at": "2026-12-07 10:22:07",
  "last_sent_at": "2026-12-09 08:33:09",
  "reply_log": [
@@ -46,6 +46,13 @@
    "email": "asbinilkumar@iimmumbai.ac.in",
    "institute": "IIM Mumbai",
    "name": "Binilkumar Amarayil Sreeraman"
+  },
+  {
+   "again": true,
+   "at": "2026-12-09 09:42:53",
+   "email": "rima.mondal@iimcal.ac.in",
+   "institute": "IIM C",
+   "name": "Rima Mondal"
   }
  ],
  "scheduled_replies": {
@@ -1015,7 +1022,9 @@
   7678,
   7679,
   7680,
-  7681
+  7681,
+  7682,
+  7683
  ],
  "uidvalidity": "1752848754"
 }
